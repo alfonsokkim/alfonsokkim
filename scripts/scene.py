@@ -1,5 +1,5 @@
 """Draws the profile header: an animated pixel-art forest clearing with a cabin,
-a lake, a dock with someone fishing and a wooden sign, plus signpost buttons.
+a lake, a dock with someone fishing and a wooden sign.
 
     python scripts/scene.py        (needs Pillow)
 
@@ -17,7 +17,6 @@ from PIL import Image
 W, H, SCALE = 320, 160, 3          # logical canvas, scaled up for the GIF
 FRAMES, MS = 96, 100               # one loop: 96 frames of 100 ms
 CYCLE = 48                         # short repeating motions (smoke, swell) fit the loop twice
-BUTTON_SCALE = 4
 OUT = Path(__file__).resolve().parent.parent / "assets"
 T = 255                            # "transparent" inside sprites
 TAU = 2 * math.pi
@@ -977,44 +976,6 @@ def build_sign():
     return s
 
 
-def build_button(label):
-    """Arrow shaped signpost plank on a short post planted in a tuft of grass."""
-    wd = R["wd"]
-    tw = text_width(label, SMALL)
-    pw, ph, tip, top = tw + 14, 15, 7, 2
-    s = Sprite(pw + tip + 1, 27)
-    cx = pw // 2
-    for y in range(24):                                    # post, poking out above the plank
-        for i, c in enumerate((wd[0], wd[5], wd[4], wd[3], wd[2], wd[0])):
-            if y == 0:
-                c = wd[0] if 0 < i < 5 else T
-            elif y == 1 and 0 < i < 5:
-                c = LIGHT[c]
-            elif y in (top + ph, top + ph + 1) and 0 < i < 5:
-                c = DARK[c]                                # shadow of the plank
-            if c != T:
-                s.put(cx - 3 + i, y, c)
-    plank(s, 0, top, pw, ph, (wd[4], wd[4], wd[3], wd[6], wd[2]), len(label), 0.4)
-    for y in range(ph):                                    # arrow tip
-        reach = tip - abs(y - ph // 2)
-        for i in range(reach + 1):
-            edge = i == reach or y in (0, ph - 1)
-            c = wd[0] if edge else wd[6] if y == 1 or (i == reach - 1 and y < ph // 2) else wd[2] if y == ph - 2 or i == reach - 1 else wd[4]
-            s.put(pw - 1 + i, top + y, c)
-    tx = (pw - tw) // 2 + 2
-    draw_text(s, label, tx, top + 5, SMALL, wd[6])         # carved: light lip under the dark cut
-    draw_text(s, label, tx, top + 4, SMALL, wd[0])
-    for ny in (top + 3, top + ph - 5):                     # nail heads
-        s.put(3, ny, C["st4"])
-        s.put(4, ny, C["st2"])
-        s.put(3, ny + 1, wd[1])
-        s.put(4, ny + 1, wd[1])
-    s.blit(TALL_GRASS, cx, 26)
-    s.blit(FLOWERS["daisy"], cx - 7, 26)
-    s.blit(TUFTS[0], cx + 7, 26)
-    return s
-
-
 # --- World layout ------------------------------------------------------------
 # Every position is in logical pixels. "Ground y" is the row something stands on.
 CABIN_AT = (54, 92)                  # left edge, ground y
@@ -1064,10 +1025,6 @@ BUTTERFLIES = [(132, 68, 16, 7, "st5"), (150, 108, 12, 6, "ye2"), (236, 120, 14,
 FIREFLIES = [(20, 66), (300, 70), (40, 118), (286, 132), (70, 150), (250, 148),
              (14, 100), (306, 100), (120, 52), (200, 50), (52, 140), (270, 138)]
 BIRDS = [(2, -8, 74, 4.4, -2.0), (5, -12, 84, 4.3, -2.3), (52, 328, 70, -4.6, -2.0)]   # first frame, x, y, speed
-BUTTONS = [("MY WEBSITE", "website"), ("PSEUDOSPACE", "pseudospace"),
-           ("AGENT POKEDEX", "pokedex"), ("MENU BAR BAR", "menubarbar")]
-
-
 def in_lake(x, y):
     v = max(1 - ((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2 for cx, cy, rx, ry in LAKE)
     return v + (fbm(x / 13.0, y / 9.0, 5) - 0.5) * 0.5 > 0      # noise makes the shore irregular
@@ -1663,9 +1620,7 @@ def main():
     scene = Scene()
     gif = OUT / "clearing.gif"
     save_gif([render(scene, f) for f in range(FRAMES)], gif)
-    for label, name in BUTTONS:
-        to_image(build_button(label), BUTTON_SCALE).save(OUT / f"btn-{name}.png", transparency=T)
-    print(f"wrote {gif} ({gif.stat().st_size // 1024} KB, {W * SCALE}x{H * SCALE}, {FRAMES} frames) and {len(BUTTONS)} buttons")
+    print(f"wrote {gif} ({gif.stat().st_size // 1024} KB, {W * SCALE}x{H * SCALE}, {FRAMES} frames)")
 
 
 if __name__ == "__main__":
